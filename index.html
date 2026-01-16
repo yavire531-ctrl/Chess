@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Chess AI</title>
+<style>
+body {
+  background:#222;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+#board {
+  display:grid;
+  grid-template-columns:repeat(8,60px);
+  border:4px solid #000;
+}
+.square {
+  width:60px;
+  height:60px;
+  font-size:38px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  cursor:pointer;
+}
+.white { background:#eee; }
+.black { background:#666; }
+.sel { outline:3px solid red; }
+</style>
+</head>
+<body>
+
+<div id="board"></div>
+
+<script>
+const boardEl = document.getElementById("board");
+
+const EMPTY = "";
+const W = "w", B = "b";
+
+const board = [
+["r","n","b","q","k","b","n","r"],
+["p","p","p","p","p","p","p","p"],
+["","","","","","","",""],
+["","","","","","","",""],
+["","","","","","","",""],
+["","","","","","","",""],
+["P","P","P","P","P","P","P","P"],
+["R","N","B","Q","K","B","N","R"]
+];
+
+const icons = {
+r:"♜",n:"♞",b:"♝",q:"♛",k:"♚",p:"♟",
+R:"♖",N:"♘",B:"♗",Q:"♕",K:"♔",P:"♙"
+};
+
+let selected = null;
+let turn = W;
+
+function draw() {
+  boardEl.innerHTML = "";
+  for (let r=0;r<8;r++) {
+    for (let c=0;c<8;c++) {
+      const sq = document.createElement("div");
+      sq.className = "square " + ((r+c)%2?"black":"white");
+      sq.textContent = icons[board[r][c]] || "";
+      sq.onclick = () => click(r,c,sq);
+      boardEl.appendChild(sq);
+    }
+  }
+}
+
+function color(p){ return p === p.toUpperCase()?W:B; }
+
+function click(r,c,sq){
+  if(turn!==W) return;
+  if(selected){
+    if(isLegal(selected.r,selected.c,r,c)){
+      move(selected.r,selected.c,r,c);
+      selected=null;
+      turn=B;
+      setTimeout(aiMove,300);
+    } else selected=null;
+  } else {
+    const p=board[r][c];
+    if(p && color(p)===W){
+      selected={r,c};
+      sq.classList.add("sel");
+    }
+  }
+  draw();
+}
+
+function move(r1,c1,r2,c2){
+  board[r2][c2]=board[r1][c1];
+  board[r1][c1]=EMPTY;
+}
+
+function isLegal(r1,c1,r2,c2){
+  const p=board[r1][c1];
+  if(!p) return false;
+  if(board[r2][c2] && color(board[r2][c2])===color(p)) return false;
+  const dr=r2-r1, dc=c2-c1;
+
+  switch(p.toLowerCase()){
+    case "p":
+      let dir=color(p)===W?-1:1;
+      if(dc===0 && dr===dir && board[r2][c2]==="") return true;
+      if(Math.abs(dc)===1 && dr===dir && board[r2][c2]!=="" ) return true;
+      return false;
+    case "r":
+      return straight(r1,c1,r2,c2);
+    case "b":
+      return diag(r1,c1,r2,c2);
+    case "q":
+      return straight(r1,c1,r2,c2)||diag(r1,c1,r2,c2);
+    case "n":
+      return (Math.abs(dr)==2 && Math.abs(dc)==1)||(Math.abs(dr)==1 && Math.abs(dc)==2);
+    case "k":
+      return Math.abs(dr)<=1 && Math.abs(dc)<=1;
+  }
+  return false;
+}
+
+function straight(r1,c1,r2,c2){
+  if(r1!==r2 && c1!==c2) return false;
+  let sr=Math.sign(r2-r1), sc=Math.sign(c2-c1);
+  let r=r1+sr,c=c1+sc;
+  while(r!==r2||c!==c2){
+    if(board[r][c]!=="") return false;
+    r+=sr;c+=sc;
+  }
+  return true;
+}
+
+function diag(r1,c1,r2,c2){
+  if(Math.abs(r2-r1)!==Math.abs(c2-c1)) return false;
+  let sr=Math.sign(r2-r1), sc=Math.sign(c2-c1);
+  let r=r1+sr,c=c1+sc;
+  while(r!==r2){
+    if(board[r][c]!=="") return false;
+    r+=sr;c+=sc;
+  }
+  return true;
+}
+
+/* 🤖 AI */
+function aiMove(){
+  let moves=[];
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      if(board[r][c] && color(board[r][c])===B){
+        for(let r2=0;r2<8;r2++){
+          for(let c2=0;c2<8;c2++){
+            if(isLegal(r,c,r2,c2))
+              moves.push([r,c,r2,c2]);
+          }
+        }
+      }
+    }
+  }
+  if(moves.length){
+    let m=moves[Math.floor(Math.random()*moves.length)];
+    move(...m);
+  }
+  turn=W;
+  draw();
+}
+
+draw();
+</script>
+
+</body>
+</html>
